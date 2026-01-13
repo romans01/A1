@@ -14,7 +14,37 @@
             <p class="subtitle">Угадай слово за 6 попыток</p>
         </header>
         
+        <!-- Панель статистики -->
+        <div class="stats-bar">
+            <div class="stat-item">
+                <span class="stat-icon">👥</span>
+                <span class="stat-value" id="onlinePlayers">0</span>
+                <span class="stat-label">онлайн</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-icon">⭐</span>
+                <span class="stat-value" id="myScore">0</span>
+                <span class="stat-label">очки</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-icon">🏆</span>
+                <span class="stat-value" id="myWins">0</span>
+                <span class="stat-label">побед</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-icon">🔥</span>
+                <span class="stat-value" id="myStreak">0</span>
+                <span class="stat-label">серия</span>
+            </div>
+        </div>
+        
         <div id="message" class="message"></div>
+        
+        <!-- Очки за текущую игру -->
+        <div id="gameScore" class="game-score hidden">
+            <span class="score-label">Очки:</span>
+            <span class="score-value" id="currentScore">0</span>
+        </div>
         
         <div id="board" class="board">
             <!-- 6 рядов по 5 ячеек -->
@@ -25,6 +55,45 @@
         </div>
         
         <button id="newGame" class="new-game-btn">Новая игра</button>
+        
+        <!-- Кнопка статистики -->
+        <button id="showStats" class="stats-btn">📊 Моя статистика</button>
+    </div>
+    
+    <!-- Модальное окно статистики -->
+    <div id="statsModal" class="modal hidden">
+        <div class="modal-content">
+            <button class="modal-close" id="closeStats">&times;</button>
+            <h2>Статистика</h2>
+            
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <div class="stat-number" id="statGames">0</div>
+                    <div class="stat-text">Игр</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-number" id="statWinRate">0%</div>
+                    <div class="stat-text">Побед</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-number" id="statStreak">0</div>
+                    <div class="stat-text">Серия</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-number" id="statBestStreak">0</div>
+                    <div class="stat-text">Лучшая</div>
+                </div>
+            </div>
+            
+            <h3>Распределение попыток</h3>
+            <div class="attempts-chart" id="attemptsChart">
+                <!-- Генерируется JS -->
+            </div>
+            
+            <div class="total-score">
+                Всего очков: <span id="statTotalScore">0</span>
+            </div>
+        </div>
     </div>
     
     <script src="script.js"></script>

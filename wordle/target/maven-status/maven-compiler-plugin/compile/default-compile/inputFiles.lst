@@ -1,0 +1,15 @@
+C:\CursorProg\A1\wordle\src\main\java\com\wordle\service\StatsService.java
+C:\CursorProg\A1\wordle\src\main\java\com\wordle\controller\StatsController.java
+C:\CursorProg\A1\wordle\src\main\java\com\wordle\model\Game.java
+C:\CursorProg\A1\wordle\src\main\java\com\wordle\store\GameStore.java
+C:\CursorProg\A1\wordle\src\main\java\com\wordle\concurrency\StripedLocks.java
+C:\CursorProg\A1\wordle\src\main\java\com\wordle\store\InMemoryGameStore.java
+C:\CursorProg\A1\wordle\src\main\java\com\wordle\controller\GameController.java
+C:\CursorProg\A1\wordle\src\main\java\com\wordle\model\GuessResult.java
+C:\CursorProg\A1\wordle\src\main\java\com\wordle\model\PlayerStats.java
+C:\CursorProg\A1\wordle\src\main\java\com\wordle\WordleApplication.java
+C:\CursorProg\A1\wordle\src\main\java\com\wordle\store\GameState.java
+C:\CursorProg\A1\wordle\src\main\java\com\wordle\engine\WordCodec.java
+C:\CursorProg\A1\wordle\src\main\java\com\wordle\engine\WordEngine.java
+C:\CursorProg\A1\wordle\src\main\java\com\wordle\model\LetterResult.java
+C:\CursorProg\A1\wordle\src\main\java\com\wordle\service\GameService.java

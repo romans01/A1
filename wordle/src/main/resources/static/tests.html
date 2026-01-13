@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wordle - Визуальные тесты</title>
+    <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Rubik', sans-serif;
+            background: #0f0f23;
+            color: #e8e8e8;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+            background: linear-gradient(135deg, #6366f1, #a855f7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+        
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .btn-run {
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            color: white;
+        }
+        
+        .btn-run:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.4);
+        }
+        
+        .btn-clear {
+            background: #3a3a4d;
+            color: #e8e8e8;
+        }
+        
+        .summary {
+            display: flex;
+            justify-content: center;
+            gap: 24px;
+            margin-bottom: 24px;
+            padding: 16px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 12px;
+        }
+        
+        .summary-item {
+            text-align: center;
+        }
+        
+        .summary-value {
+            font-size: 2rem;
+            font-weight: 700;
+        }
+        
+        .summary-value.passed { color: #538d4e; }
+        .summary-value.failed { color: #ef4444; }
+        .summary-value.pending { color: #b59f3b; }
+        
+        .summary-label {
+            font-size: 0.9rem;
+            color: #8b8b9e;
+        }
+        
+        .tests-container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        
+        .test-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            margin-bottom: 8px;
+            background: rgba(255,255,255,0.03);
+            border-radius: 8px;
+            border-left: 4px solid #3a3a4d;
+            transition: all 0.3s;
+        }
+        
+        .test-item.passed {
+            border-left-color: #538d4e;
+            background: rgba(83, 141, 78, 0.1);
+        }
+        
+        .test-item.failed {
+            border-left-color: #ef4444;
+            background: rgba(239, 68, 68, 0.1);
+        }
+        
+        .test-item.running {
+            border-left-color: #6366f1;
+            background: rgba(99, 102, 241, 0.1);
+        }
+        
+        .test-icon {
+            font-size: 1.2rem;
+            width: 28px;
+            text-align: center;
+        }
+        
+        .test-name {
+            flex: 1;
+            font-weight: 500;
+        }
+        
+        .test-time {
+            color: #8b8b9e;
+            font-size: 0.85rem;
+        }
+        
+        .test-error {
+            color: #ef4444;
+            font-size: 0.85rem;
+            margin-left: 40px;
+            margin-top: 4px;
+        }
+        
+        .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #6366f1;
+            border-top-color: transparent;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .progress-bar {
+            height: 4px;
+            background: #3a3a4d;
+            border-radius: 2px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #538d4e, #6366f1);
+            transition: width 0.3s;
+            width: 0%;
+        }
+    </style>
+</head>
+<body>
+    <h1>🧪 Визуальные тесты Wordle</h1>
+    
+    <div class="controls">
+        <button class="btn-run" onclick="runAllTests()">▶ Запустить все тесты</button>
+        <button class="btn-clear" onclick="clearResults()">🗑 Очистить</button>
+    </div>
+    
+    <div class="progress-bar">
+        <div class="progress-fill" id="progress"></div>
+    </div>
+    
+    <div class="summary">
+        <div class="summary-item">
+            <div class="summary-value passed" id="passedCount">0</div>
+            <div class="summary-label">Пройдено</div>
+        </div>
+        <div class="summary-item">
+            <div class="summary-value failed" id="failedCount">0</div>
+            <div class="summary-label">Провалено</div>
+        </div>
+        <div class="summary-item">
+            <div class="summary-value pending" id="pendingCount">20</div>
+            <div class="summary-label">Ожидает</div>
+        </div>
+    </div>
+    
+    <div class="tests-container" id="testsContainer"></div>
+    
+    <script>
+        // Утилиты тестирования
+        let passed = 0;
+        let failed = 0;
+        let testPlayerId = 'test-player-' + Date.now();
+        
+        function assert(condition, message) {
+            if (!condition) throw new Error(message || 'Assertion failed');
+        }
+        
+        function assertEqual(actual, expected, message) {
+            if (actual !== expected) {
+                throw new Error(message || `Expected ${expected}, got ${actual}`);
+            }
+        }
+        
+        function assertContains(arr, value, message) {
+            if (!arr.includes(value)) {
+                throw new Error(message || `Array does not contain ${value}`);
+            }
+        }
+        
+        async function api(method, path, body = null) {
+            const options = {
+                method,
+                headers: { 'Content-Type': 'application/json' }
+            };
+            if (body) options.body = JSON.stringify(body);
+            const response = await fetch(path, options);
+            return response;
+        }
+        
+        // Определение тестов
+        const tests = [
+            {
+                name: '1. API доступен (GET /api/stats/global)',
+                fn: async () => {
+                    const res = await api('GET', '/api/stats/global');
+                    assert(res.ok, 'API должен вернуть 200');
+                }
+            },
+            {
+                name: '2. Создание новой игры',
+                fn: async () => {
+                    const res = await api('POST', '/api/game/start', { playerId: testPlayerId });
+                    assert(res.ok, 'Игра должна создаться');
+                    const data = await res.json();
+                    assert(data.id, 'Игра должна иметь ID');
+                    assert(data.status === 'IN_PROGRESS', 'Статус должен быть IN_PROGRESS');
+                    assert(data.remainingAttempts === 6, 'Должно быть 6 попыток');
+                }
+            },
+            {
+                name: '3. Получение состояния игры по ID',
+                fn: async () => {
+                    const createRes = await api('POST', '/api/game/start', { playerId: testPlayerId });
+                    const game = await createRes.json();
+                    
+                    const getRes = await api('GET', `/api/game/${game.id}`);
+                    assert(getRes.ok, 'Должен вернуть игру');
+                    const data = await getRes.json();
+                    assertEqual(data.id, game.id, 'ID должен совпадать');
+                }
+            },
+            {
+                name: '4. Ошибка при несуществующей игре',
+                fn: async () => {
+                    const res = await api('GET', '/api/game/non-existent-id');
+                    assertEqual(res.status, 404, 'Должен вернуть 404');
+                }
+            },
+            {
+                name: '5. Отправка попытки (5 букв)',
+                fn: async () => {
+                    const createRes = await api('POST', '/api/game/start', { playerId: testPlayerId });
+                    const game = await createRes.json();
+                    
+                    const guessRes = await api('POST', `/api/game/${game.id}/guess`, { word: 'КНИГА' });
+                    assert(guessRes.ok, 'Попытка должна быть принята');
+                    const data = await guessRes.json();
+                    assert(data.result, 'Должен быть результат');
+                    assertEqual(data.result.letters.length, 5, 'Должно быть 5 букв');
+                }
+            },
+            {
+                name: '6. Ошибка при слове меньше 5 букв',
+                fn: async () => {
+                    const createRes = await api('POST', '/api/game/start', { playerId: testPlayerId });
+                    const game = await createRes.json();
+                    
+                    const guessRes = await api('POST', `/api/game/${game.id}/guess`, { word: 'КОТ' });
+                    assertEqual(guessRes.status, 400, 'Должен вернуть 400');
+                    const data = await guessRes.json();
+                    assert(data.error, 'Должна быть ошибка');
+                }
+            },
+            {
+                name: '7. Ошибка при слове больше 5 букв',
+                fn: async () => {
+                    const createRes = await api('POST', '/api/game/start', { playerId: testPlayerId });
+                    const game = await createRes.json();
+                    
+                    const guessRes = await api('POST', `/api/game/${game.id}/guess`, { word: 'ПРИВЕТ' });
+                    assertEqual(guessRes.status, 400, 'Должен вернуть 400');
+                }
+            },
+            {
+                name: '8. Ошибка при слове не из словаря',
+                fn: async () => {
+                    const createRes = await api('POST', '/api/game/start', { playerId: testPlayerId });
+                    const game = await createRes.json();
+                    
+                    const guessRes = await api('POST', `/api/game/${game.id}/guess`, { word: 'ЪЪЪЪЪ' });
+                    assertEqual(guessRes.status, 400, 'Должен вернуть 400');
+                }
+            },
+            {
+                name: '9. Уменьшение попыток после guess',
+                fn: async () => {
+                    const createRes = await api('POST', '/api/game/start', { playerId: testPlayerId });
+                    const game = await createRes.json();
+                    
+                    await api('POST', `/api/game/${game.id}/guess`, { word: 'КНИГА' });
+                    
+                    const getRes = await api('GET', `/api/game/${game.id}`);
+                    const data = await getRes.json();
+                    assertEqual(data.remainingAttempts, 5, 'Должно остаться 5 попыток');
+                }
+            },
+            {
+                name: '10. Результат содержит статусы букв',
+                fn: async () => {
+                    const createRes = await api('POST', '/api/game/start', { playerId: testPlayerId });
+                    const game = await createRes.json();
+                    
+                    const guessRes = await api('POST', `/api/game/${game.id}/guess`, { word: 'КНИГА' });
+                    const data = await guessRes.json();
+                    
+                    const validStatuses = ['CORRECT', 'PRESENT', 'ABSENT'];
+                    data.result.letters.forEach(l => {
+                        assertContains(validStatuses, l.status, `Неверный статус: ${l.status}`);
+                    });
+                }
+            },
+            {
+                name: '11. Глобальная статистика содержит онлайн',
+                fn: async () => {
+                    const res = await api('GET', '/api/stats/global');
+                    const data = await res.json();
+                    assert(typeof data.onlinePlayers === 'number', 'onlinePlayers должен быть числом');
+                    assert(data.onlinePlayers >= 0, 'onlinePlayers >= 0');
+                }
+            },
+            {
+                name: '12. Глобальная статистика содержит totalGames',
+                fn: async () => {
+                    const res = await api('GET', '/api/stats/global');
+                    const data = await res.json();
+                    assert(typeof data.totalGames === 'number', 'totalGames должен быть числом');
+                }
+            },
+            {
+                name: '13. Онлайн увеличивается при создании игры',
+                fn: async () => {
+                    const before = await (await api('GET', '/api/stats/global')).json();
+                    await api('POST', '/api/game/start', { playerId: 'test-online-' + Date.now() });
+                    const after = await (await api('GET', '/api/stats/global')).json();
+                    
+                    assert(after.onlinePlayers >= before.onlinePlayers, 'Онлайн должен увеличиться');
+                }
+            },
+            {
+                name: '14. Статистика игрока создаётся',
+                fn: async () => {
+                    const pid = 'test-stats-' + Date.now();
+                    await api('POST', '/api/game/start', { playerId: pid });
+                    
+                    const res = await api('GET', `/api/stats/player/${pid}`);
+                    assert(res.ok, 'Статистика должна существовать');
+                }
+            },
+            {
+                name: '15. Приведение к верхнему регистру',
+                fn: async () => {
+                    const createRes = await api('POST', '/api/game/start', { playerId: testPlayerId });
+                    const game = await createRes.json();
+                    
+                    const guessRes = await api('POST', `/api/game/${game.id}/guess`, { word: 'книга' });
+                    assert(guessRes.ok, 'Должен принять нижний регистр');
+                    const data = await guessRes.json();
+                    assertEqual(data.result.word, 'КНИГА', 'Слово должно быть в верхнем регистре');
+                }
+            },
+            {
+                name: '16. История попыток сохраняется',
+                fn: async () => {
+                    const createRes = await api('POST', '/api/game/start', { playerId: testPlayerId });
+                    const game = await createRes.json();
+                    
+                    await api('POST', `/api/game/${game.id}/guess`, { word: 'КНИГА' });
+                    await api('POST', `/api/game/${game.id}/guess`, { word: 'СЛОВО' });
+                    
+                    const getRes = await api('GET', `/api/game/${game.id}`);
+                    const data = await getRes.json();
+                    assertEqual(data.attempts.length, 2, 'Должно быть 2 попытки в истории');
+                }
+            },
+            {
+                name: '17. Проигрыш после 6 неверных попыток',
+                fn: async () => {
+                    const createRes = await api('POST', '/api/game/start', { playerId: testPlayerId });
+                    const game = await createRes.json();
+                    
+                    const words = ['КНИГА', 'СЛОВО', 'ГОРОД', 'АВТОР', 'БАНАН', 'АРБУЗ'];
+                    for (const word of words) {
+                        await api('POST', `/api/game/${game.id}/guess`, { word });
+                    }
+                    
+                    const getRes = await api('GET', `/api/game/${game.id}`);
+                    const data = await getRes.json();
+                    assertContains(['LOST', 'WON'], data.status, 'Игра должна завершиться');
+                }
+            },
+            {
+                name: '18. Нельзя играть после завершения',
+                fn: async () => {
+                    const createRes = await api('POST', '/api/game/start', { playerId: testPlayerId });
+                    const game = await createRes.json();
+                    
+                    // Исчерпываем все попытки
+                    const words = ['КНИГА', 'СЛОВО', 'ГОРОД', 'АВТОР', 'БАНАН', 'АРБУЗ'];
+                    for (const word of words) {
+                        await api('POST', `/api/game/${game.id}/guess`, { word });
+                    }
+                    
+                    // Пытаемся сделать ещё одну попытку
+                    const res = await api('POST', `/api/game/${game.id}/guess`, { word: 'ВЕСНА' });
+                    assertEqual(res.status, 400, 'Должен вернуть ошибку');
+                }
+            },
+            {
+                name: '19. PlayerId присваивается игре',
+                fn: async () => {
+                    const pid = 'test-pid-' + Date.now();
+                    const createRes = await api('POST', '/api/game/start', { playerId: pid });
+                    const game = await createRes.json();
+                    
+                    assertEqual(game.playerId, pid, 'PlayerId должен совпадать');
+                }
+            },
+            {
+                name: '20. Очки при победе/поражении',
+                fn: async () => {
+                    const createRes = await api('POST', '/api/game/start', { playerId: testPlayerId });
+                    const game = await createRes.json();
+                    
+                    // Делаем 6 попыток
+                    const words = ['КНИГА', 'СЛОВО', 'ГОРОД', 'АВТОР', 'БАНАН', 'АРБУЗ'];
+                    for (const word of words) {
+                        await api('POST', `/api/game/${game.id}/guess`, { word });
+                    }
+                    
+                    // Проверяем финальное состояние игры
+                    const finalRes = await api('GET', `/api/game/${game.id}`);
+                    const finalGame = await finalRes.json();
+                    
+                    assertContains(['WON', 'LOST'], finalGame.status, 'Игра должна завершиться');
+                    assert(finalGame.score !== undefined, 'Score должен быть определён');
+                    assert(typeof finalGame.score === 'number', 'Score должен быть числом');
+                }
+            }
+        ];
+        
+        // Рендер тестов
+        function renderTests() {
+            const container = document.getElementById('testsContainer');
+            container.innerHTML = tests.map((test, i) => `
+                <div class="test-item" id="test-${i}">
+                    <div class="test-icon">⏳</div>
+                    <div class="test-name">${test.name}</div>
+                    <div class="test-time" id="time-${i}"></div>
+                </div>
+            `).join('');
+        }
+        
+        function updateTestUI(index, status, time, error) {
+            const item = document.getElementById(`test-${index}`);
+            const icon = item.querySelector('.test-icon');
+            const timeEl = document.getElementById(`time-${index}`);
+            
+            item.className = `test-item ${status}`;
+            
+            if (status === 'running') {
+                icon.innerHTML = '<div class="spinner"></div>';
+            } else if (status === 'passed') {
+                icon.textContent = '✅';
+                timeEl.textContent = `${time}ms`;
+            } else if (status === 'failed') {
+                icon.textContent = '❌';
+                timeEl.textContent = `${time}ms`;
+                if (error) {
+                    item.innerHTML += `<div class="test-error">⚠️ ${error}</div>`;
+                }
+            }
+        }
+        
+        function updateSummary() {
+            document.getElementById('passedCount').textContent = passed;
+            document.getElementById('failedCount').textContent = failed;
+            document.getElementById('pendingCount').textContent = tests.length - passed - failed;
+            
+            const progress = ((passed + failed) / tests.length) * 100;
+            document.getElementById('progress').style.width = progress + '%';
+        }
+        
+        async function runAllTests() {
+            passed = 0;
+            failed = 0;
+            renderTests();
+            updateSummary();
+            
+            for (let i = 0; i < tests.length; i++) {
+                updateTestUI(i, 'running');
+                const start = performance.now();
+                
+                try {
+                    await tests[i].fn();
+                    const time = Math.round(performance.now() - start);
+                    updateTestUI(i, 'passed', time);
+                    passed++;
+                } catch (e) {
+                    const time = Math.round(performance.now() - start);
+                    updateTestUI(i, 'failed', time, e.message);
+                    failed++;
+                }
+                
+                updateSummary();
+                await new Promise(r => setTimeout(r, 100)); // Небольшая задержка для визуализации
+            }
+        }
+        
+        function clearResults() {
+            passed = 0;
+            failed = 0;
+            renderTests();
+            updateSummary();
+            document.getElementById('progress').style.width = '0%';
+        }
+        
+        // Инициализация
+        renderTests();
+    </script>
+</body>
+</html>

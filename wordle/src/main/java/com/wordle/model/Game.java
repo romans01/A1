@@ -19,6 +19,7 @@ public class Game {
     
     private String id;
     private String targetWord;
+    private String playerId;
     private List<GuessResult> attempts;
     private GameStatus status;
     
@@ -27,6 +28,14 @@ public class Game {
         this.targetWord = targetWord.toUpperCase();
         this.attempts = new ArrayList<>();
         this.status = GameStatus.IN_PROGRESS;
+    }
+    
+    public String getPlayerId() {
+        return playerId;
+    }
+    
+    public void setPlayerId(String playerId) {
+        this.playerId = playerId;
     }
     
     public String getId() {

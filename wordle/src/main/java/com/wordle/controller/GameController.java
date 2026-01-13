@@ -1,8 +1,7 @@
 package com.wordle.controller;
 
-import com.wordle.model.Game;
-import com.wordle.model.GuessResult;
 import com.wordle.service.GameService;
+import com.wordle.service.StatsService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -10,16 +9,18 @@ import java.util.Map;
 
 /**
  * REST контроллер для игры Wordle.
- * Предоставляет API для создания игр, отправки попыток и получения состояния.
+ * API контракт сохранён для совместимости с фронтом.
  */
 @RestController
 @RequestMapping("/api/game")
 public class GameController {
     
     private final GameService gameService;
+    private final StatsService statsService;
     
-    public GameController(GameService gameService) {
+    public GameController(GameService gameService, StatsService statsService) {
         this.gameService = gameService;
+        this.statsService = statsService;
     }
     
     /**
@@ -27,9 +28,13 @@ public class GameController {
      * POST /api/game/start
      */
     @PostMapping("/start")
-    public ResponseEntity<GameResponse> startGame() {
-        Game game = gameService.createGame();
-        return ResponseEntity.ok(new GameResponse(game, false));
+    public ResponseEntity<GameService.GameInfo> startGame(@RequestBody(required = false) StartRequest request) {
+        String playerId = (request != null && request.playerId() != null) 
+            ? request.playerId() 
+            : String.valueOf(System.nanoTime());
+        
+        GameService.GameInfo game = gameService.createGame(playerId);
+        return ResponseEntity.ok(game);
     }
     
     /**
@@ -37,12 +42,12 @@ public class GameController {
      * GET /api/game/{id}
      */
     @GetMapping("/{id}")
-    public ResponseEntity<GameResponse> getGame(@PathVariable String id) {
-        Game game = gameService.getGame(id);
+    public ResponseEntity<GameService.GameInfo> getGame(@PathVariable String id) {
+        GameService.GameInfo game = gameService.getGame(id);
         if (game == null) {
             return ResponseEntity.notFound().build();
         }
-        return ResponseEntity.ok(new GameResponse(game, game.isFinished()));
+        return ResponseEntity.ok(game);
     }
     
     /**
@@ -52,37 +57,16 @@ public class GameController {
     @PostMapping("/{id}/guess")
     public ResponseEntity<?> makeGuess(@PathVariable String id, @RequestBody GuessRequest request) {
         try {
-            GuessResult result = gameService.makeGuess(id, request.word());
-            Game game = gameService.getGame(id);
-            return ResponseEntity.ok(new GuessResponse(result, new GameResponse(game, game.isFinished())));
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
-        } catch (IllegalStateException e) {
+            GameService.GuessInfo result = gameService.makeGuess(id, request.word());
+            return ResponseEntity.ok(result);
+        } catch (IllegalArgumentException | IllegalStateException e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }
     }
     
-    // DTO классы
+    // DTO классы для запросов
+    
+    public record StartRequest(String playerId) {}
     
     public record GuessRequest(String word) {}
-    
-    public record GuessResponse(GuessResult result, GameResponse game) {}
-    
-    public record GameResponse(
-            String id,
-            String status,
-            int remainingAttempts,
-            java.util.List<GuessResult> attempts,
-            String targetWord
-    ) {
-        public GameResponse(Game game, boolean showTarget) {
-            this(
-                game.getId(),
-                game.getStatus().name(),
-                game.getRemainingAttempts(),
-                game.getAttempts(),
-                showTarget ? game.getTargetWord() : null
-            );
-        }
-    }
 }
